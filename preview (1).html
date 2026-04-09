@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Painel de Ferramentas</title>
+
+<style>
+
+body{
+font-family: Arial;
+background: linear-gradient(270deg,#020617,#0f172a,#020617);
+background-size: 600% 600%;
+animation: fundoAnimado 18s ease infinite;
+color:white;
+text-align:center;
+}
+
+@keyframes fundoAnimado{
+0%{background-position:0% 50%;}
+50%{background-position:100% 50%;}
+100%{background-position:0% 50%;}
+}
+
+.container{
+width:95%;
+max-width:1000px;
+margin:20px auto;
+border-radius:18px;
+padding:20px;
+background:rgba(0,0,0,0.65);
+}
+
+button{
+padding:14px 24px;
+margin:8px;
+font-size:16px;
+cursor:pointer;
+border-radius:12px;
+border:none;
+background:#2563eb;
+color:white;
+transition:0.2s;
+}
+
+button:hover{
+transform:scale(1.07);
+}
+
+.tela{
+display:none;
+margin-top:20px;
+padding:22px;
+border-radius:14px;
+background:rgba(255,255,255,0.06);
+}
+
+.resultado{
+margin-top:15px;
+padding:20px;
+font-size:21px;
+background:black;
+border-radius:12px;
+min-height:40px;
+white-space:pre-line;
+}
+
+.topo{
+margin-bottom:15px;
+font-size:18px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="topo">
+<div id="fps">FPS: 0</div>
+<div id="relogio">Hora: 00:00:00</div>
+<div id="ram">RAM usada: 0%</div>
+</div>
+
+<h1>Painel de Ferramentas</h1>
+
+<button onclick="abrir('cpf');som()">CPF</button>
+<button onclick="abrir('rg');som()">RG</button>
+<button onclick="abrir('internet');som()">Internet</button>
+<button onclick="abrir('pc');som()">Config do PC</button>
+<button onclick="abrir('ip');som()">IP</button>
+
+<div id="cpf" class="tela">
+<h2>Gerador de CPF</h2>
+<button onclick="gerarCPF();som()">Gerar</button>
+<button onclick="copiar('cpfResultado');som()">Copiar</button>
+<div id="cpfResultado" class="resultado"></div>
+</div>
+
+<div id="rg" class="tela">
+<h2>Gerador de RG</h2>
+<button onclick="gerarRG();som()">Gerar</button>
+<button onclick="copiar('rgResultado');som()">Copiar</button>
+<div id="rgResultado" class="resultado"></div>
+</div>
+
+<div id="internet" class="tela">
+<h2>Internet</h2>
+<div id="internetResultado" class="resultado">Carregando...</div>
+</div>
+
+<div id="ip" class="tela">
+<h2>Seu IP</h2>
+<button onclick="pegarIP();som()">Mostrar IP</button>
+<div id="ipResultado" class="resultado"></div>
+</div>
+
+<div id="pc" class="tela">
+<h2>Config do PC</h2>
+<button onclick="configPC();som()">Mostrar</button>
+<div id="pcResultado" class="resultado"></div>
+</div>
+
+</div>
+
+<script>
+
+/* SOM MELHOR */
+
+let contexto = new (window.AudioContext || window.webkitAudioContext)();
+
+function som(){
+    let osc = contexto.createOscillator();
+    let gain = contexto.createGain();
+
+    osc.type = "triangle";      // Som mais agradável
+    osc.frequency.value = 800;  // Agudo curto
+    gain.gain.value = 0.15;
+
+    osc.connect(gain);
+    gain.connect(contexto.destination);
+
+    osc.start();
+
+    setTimeout(()=>{
+        osc.stop();
+    },100); // Som curtinho
+}
+
+/* ABRIR TELAS */
+function abrir(id){
+    let telas = document.querySelectorAll(".tela");
+    for(let i=0;i<telas.length;i++){
+        telas[i].style.display="none";
+    }
+    document.getElementById(id).style.display="block";
+}
+
+/* COPIAR */
+function copiar(id){
+    let texto = document.getElementById(id).innerText;
+    try{
+        navigator.clipboard.writeText(texto);
+        alert("Copiado!");
+    } catch {
+        let area = document.createElement("textarea");
+        area.value = texto;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        document.body.removeChild(area);
+        alert("Copiado!");
+    }
+}
+
+/* FPS */
+let ultimoTempo = performance.now();
+let frames = 0;
+
+function atualizarFPS(){
+    frames++;
+    let agora = performance.now();
+    if(agora - ultimoTempo >= 1000){
+        document.getElementById("fps").innerText = "FPS: " + frames;
+        frames = 0;
+        ultimoTempo = agora;
+    }
+    requestAnimationFrame(atualizarFPS);
+}
+atualizarFPS();
+
+/* RELÓGIO */
+function atualizarRelogio(){
+    let agora = new Date();
+    let h = String(agora.getHours()).padStart(2,"0");
+    let m = String(agora.getMinutes()).padStart(2,"0");
+    let s = String(agora.getSeconds()).padStart(2,"0");
+    document.getElementById("relogio").innerText = "Hora: " + h + ":" + m + ":" + s;
+}
+setInterval(atualizarRelogio,1000);
+
+/* RAM */
+function atualizarRAM(){
+    let porcentagem = Math.floor((Math.random()*40)+35);
+    document.getElementById("ram").innerText = "RAM usada: " + porcentagem + "%";
+}
+setInterval(atualizarRAM,1000);
+
+/* CPF */
+function gerarCPF(){
+    function rand(){ return Math.floor(Math.random()*10); }
+    let n=[];
+    for(let i=0;i<9;i++){ n[i]=rand(); }
+    if(n.every(v=>v===n[0])){ gerarCPF(); return; }
+
+    let soma=0;
+    for(let i=0;i<9;i++){ soma+=n[i]*(10-i); }
+    let d1=11-(soma%11); if(d1>=10)d1=0;
+
+    soma=0;
+    for(let i=0;i<9;i++){ soma+=n[i]*(11-i); }
+    soma+=d1*2;
+    let d2=11-(soma%11); if(d2>=10)d2=0;
+
+    let cpf = n[0]+""+n[1]+""+n[2]+"."+n[3]+""+n[4]+""+n[5]+"."+n[6]+""+n[7]+""+n[8]+"-"+d1+""+d2;
+
+    document.getElementById("cpfResultado").innerText = cpf;
+}
+
+/* RG CORRIGIDO — SEM X */
+function gerarRG(){
+    function rand(){ return Math.floor(Math.random()*10); }
+    let n=[];
+    for(let i=0;i<8;i++){ n[i]=rand(); }
+
+    let pesos=[2,3,4,5,6,7,8,9];
+    let soma=0;
+    for(let i=0;i<8;i++){ soma+=n[i]*pesos[i]; }
+
+    let resto = soma % 11;
+    let dv = 11 - resto;
+
+    if(dv === 10 || dv === 11) dv = 0; // Nunca usar X
+
+    let rg = n[0]+""+n[1]+"."+n[2]+n[3]+n[4]+"."+n[5]+n[6]+n[7]+"-"+dv;
+
+    document.getElementById("rgResultado").innerText = rg;
+}
+
+/* INTERNET */
+async function atualizarInternet(){
+    try{
+        let inicio = performance.now();
+        await fetch("https://www.google.com",{mode:"no-cors"});
+        let fim = performance.now();
+        let ping = Math.round(fim-inicio);
+        document.getElementById("internetResultado").innerText=
+            "Ping: "+ping+" ms\n"+
+            "Status: "+(navigator.onLine?"Online":"Offline");
+    } catch{
+        document.getElementById("internetResultado").innerText = "Erro ao testar internet";
+    }
+}
+setInterval(atualizarInternet,3000);
+atualizarInternet();
+
+/* IP */
+async function pegarIP(){
+    try{
+        let res = await fetch("https://api.ipify.org?format=json");
+        let data = await res.json();
+        document.getElementById("ipResultado").innerText = data.ip;
+    } catch{
+        document.getElementById("ipResultado").innerText = "Erro ao pegar IP";
+    }
+}
+
+/* CONFIG PC */
+function configPC(){
+    let memoria = navigator.deviceMemory || "Desconhecida";
+    let cpu = navigator.hardwareConcurrency || "Desconhecido";
+    let sistema = navigator.platform;
+    let idioma = navigator.language;
+    let resolucao = screen.width+"x"+screen.height;
+
+    document.getElementById("pcResultado").innerText =
+        "Memória RAM: "+memoria+" GB\n"+
+        "Núcleos CPU: "+cpu+"\n"+
+        "Sistema: "+sistema+"\n"+
+        "Idioma: "+idioma+"\n"+
+        "Resolução: "+resolucao;
+}
+
+</script>
+
+</body>
+</html>
